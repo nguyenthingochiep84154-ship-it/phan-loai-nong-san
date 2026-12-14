@@ -88,7 +88,7 @@ function startLoop(){
      halt('Dừng: lỗi nhận diện');
     }finally{frameBusy=false;}
    }
-   await wait(220);
+   await wait(400);
   }
  })();
 }
@@ -233,8 +233,13 @@ $('usb').onclick=async()=>{
     verified=false;pong=false;v2=false;sync();
    }
 
-   if(s==='RUN'&&stage==='starting'&&$('auto').checked)
-    state('seek','Băng chuyền đang chạy; tìm mẫu');
+   if(s==='RUN'&&stage==='starting'&&$('auto').checked){
+ state('seek','Băng chuyền đang chạy; tìm mẫu');
+ send('H').catch(e=>{
+  err(e);
+  halt('Lỗi tín hiệu duy trì');
+ });
+}
 
    if(s==='CAM'&&stage==='camPending'&&$('auto').checked)
     state('camera','Đã dừng; chờ ảnh rõ và nhận diện');
