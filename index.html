@@ -140,7 +140,7 @@ function send(c){
  const task=tx.catch(()=>{}).then(async()=>{
   if(!connected||!d||device!==d)throw Error('Chưa kết nối USB');
   await d.send(c+'\n');
-  log('→ '+c);
+  if(c!=='H')log('→ '+c);
  });
  tx=task;
  return task;
@@ -217,14 +217,14 @@ $('usb').onclick=async()=>{
   device.on('serial:error',e=>{err(e);halt('Lỗi USB');});
   device.on('serial:data',line=>{
    const s=String(line).trim();
-   log('← '+s);
+if(s!=='H_OK')log('← '+s);
 
    if(s==='PONG')pong=true;
    if(s==='V3')v2=true;
 
    if(pong&&v2&&!verified){
     verified=true;
-    $('connection').textContent='Arduino V2 đã sẵn sàng';
+    $('connection').textContent='Arduino V3 đã sẵn sàng';
     sync();
    }
 
