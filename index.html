@@ -140,7 +140,7 @@ function send(c){
  const task=tx.catch(()=>{}).then(async()=>{
   if(!connected||!d||device!==d)throw Error('Chưa kết nối USB');
   await d.send(c+'\n');
-  if(c!=='H')log('→ '+c);
+  log('→ '+c);
  });
  tx=task;
  return task;
