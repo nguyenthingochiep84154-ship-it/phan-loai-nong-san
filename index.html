@@ -3,7 +3,7 @@
 <h1>AI phân loại nông sản</h1><p>V2 • Vận chuyển – Nhận diện – Phân loại</p><small>Chỉ kết nối tải động cơ sau khi giáo viên kiểm tra nguồn. Mặc định sketch chỉ thử đèn LED.</small>
 <section><h2>1. Mô hình AI</h2><label>Đường dẫn Teachable Machine (nếu có)<input id="url" type="url" placeholder="https://teachablemachine.withgoogle.com/models/.../"></label><button id="tm">Nạp mô hình TM</button><details><summary>Hoặc dùng bộ học ảnh trên điện thoại (MobileNet + KNN)</summary><p>Chọn ảnh HUẤN LUYỆN từng nhóm, ít nhất 7 ảnh mỗi nhóm. Không chọn ảnh kiểm tra.</p><label>KHONG_BENH <input type="file" id="f0" multiple accept="image/*"></label><label>BENH <input type="file" id="f1" multiple accept="image/*"></label><label>TRONG <input type="file" id="f2" multiple accept="image/*"></label><button id="train">Học từ ảnh</button><button id="save" disabled>Lưu bộ học</button><label>Nạp lại bộ học đã lưu<input id="restore" type="file" accept=".json,application/json"></label></details><p id="ai">Chưa nạp AI</p></section>
 <section><h2>2. Camera và nhận diện</h2><button id="camera">Bật camera sau</button><button id="camoff">Tắt camera</button><video id="video" playsinline muted autoplay></video><label>Thử ảnh kiểm tra riêng (không điều khiển Arduino)<input id="test" type="file" accept="image/*"></label><div id="result">Chưa nhận diện</div><div id="scores"></div><label>Ngưỡng điểm (%) <input id="threshold" type="number" value="85" min="50" max="100"></label></section>
-<section><h2>3. Kết nối Arduino</h2><label>Loại USB <select id="chip"><option value="cdc">Uno CDC-ACM (thường là Uno R3 chính hãng)</option><option value="vendor">CH340 / CH341 (nhiều Uno tương thích)</option></select></label><button id="usb" disabled>Kết nối USB</button><button id="disconnect">Ngắt USB</button><button id="ping">Kiểm tra P</button><button id="manual">Thử gạt R / LED</button><p id="connection">Đang tải thư viện USB…</p><label><input id="auto" type="checkbox" disabled> Chạy băng chuyền tự động V2</label><button id="stop">Dừng / S</button><p id="state">Chờ kết nối</p><pre id="log"></pre></section>
+<section><h2>3. Kết nối Arduino</h2><label>Loại USB <select id="chip"><option value="cdc">Uno CDC-ACM (thường là Uno R3 chính hãng)</option><option value="vendor">CH340 / CH341 (nhiều Uno tương thích)</option></select></label><button id="usb" disabled>Kết nối USB</button><button id="disconnect">Ngắt USB</button><button id="ping">Kiểm tra P</button><button id="manual">Thử gạt R / LED</button><p id="connection">Đang tải thư viện USB…</p><label><input id="auto" type="checkbox" disabled> Chạy băng chuyền tự động V3</label><button id="stop">Dừng / S</button><p id="state">Chờ kết nối</p><pre id="log"></pre></section>
 <canvas id="canvas" width="224" height="224" hidden></canvas>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script type="module">
@@ -220,7 +220,7 @@ $('usb').onclick=async()=>{
    log('← '+s);
 
    if(s==='PONG')pong=true;
-   if(s==='V2')v2=true;
+   if(s==='V3')v2=true;
 
    if(pong&&v2&&!verified){
     verified=true;
@@ -233,25 +233,26 @@ $('usb').onclick=async()=>{
     verified=false;pong=false;v2=false;sync();
    }
 
-   if(s==='RUN'&&stage==='starting'&&$('auto').checked){
- state('seek','Băng chuyền đang chạy; tìm mẫu');
- send('H').catch(e=>{
-  err(e);
-  halt('Lỗi tín hiệu duy trì');
- });
+   
+if(s==='RUN'&&$('auto').checked&&
+   (stage==='starting'||stage==='sorting')){
+
+ state('moving','Đang chạy một nhịp 6 cm');
 }
 
-   if(s==='CAM'&&stage==='camPending'&&$('auto').checked)
-    state('camera','Đã dừng; chờ ảnh rõ và nhận diện');
+if(s==='CAM'&&$('auto').checked&&
+   stage==='moving'){
 
-   if(s==='DONE'){
-    if($('auto').checked&&stage==='sorting'){
-     state(seenEmpty?'seek':'clear',seenEmpty?'Băng chuyền đang chạy; tìm mẫu mới':'Đang chạy; chờ vùng camera trống');
-    }else{
-     busy=false;clearTimeout(timeout);
-     $('state').textContent='Hoàn tất';
-    }
-   }
+ state('camera','Đã dừng; đang nhận diện');
+}
+
+if(s==='DONE'&&!$('auto').checked){
+
+ busy=false;
+ clearTimeout(timeout);
+
+ $('state').textContent='Hoàn tất';
+}
 
    if(s==='STOP'||s==='LINK_LOST'||s==='CAM_TIMEOUT'){
     setAutoOff();
